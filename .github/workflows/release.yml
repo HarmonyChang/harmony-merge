@@ -1,0 +1,67 @@
+name: Release HarmonyMerge (macOS Apple Silicon)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+jobs:
+  build-and-notarize:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust stable (aarch64-apple-darwin)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin
+
+      - name: Run Rust core unit tests
+        run: cargo test --manifest-path rust/Cargo.toml
+
+      - name: Import Developer ID Certificate (when secrets configured)
+        if: env.APPLE_CERT_BASE64 != ''
+        env:
+          APPLE_CERT_BASE64: ${{ secrets.APPLE_CERT_BASE64 }}
+          APPLE_CERT_PASSWORD: ${{ secrets.APPLE_CERT_PASSWORD }}
+          KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
+        run: |
+          security create-keychain -p "$KEYCHAIN_PASSWORD" build.keychain
+          security default-keychain -s build.keychain
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" build.keychain
+          echo "$APPLE_CERT_BASE64" | base64 --decode > cert.p12
+          security import cert.p12 -k build.keychain -P "$APPLE_CERT_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" build.keychain
+          rm -f cert.p12
+
+      - name: Build & Bundle HarmonyMerge.app
+        env:
+          DEVELOPER_ID: ${{ secrets.DEVELOPER_ID }}
+          APP_VERSION: ${{ github.ref_name }}
+        run: |
+          chmod +x scripts/bundle-app.sh
+          ./scripts/bundle-app.sh
+
+      - name: Package DMG & Notarize (when Apple notary credentials configured)
+        if: env.DEVELOPER_ID != '' && env.APPLE_ID != ''
+        env:
+          DEVELOPER_ID: ${{ secrets.DEVELOPER_ID }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+        run: |
+          hdiutil create -volname "HarmonyMerge" -srcfolder "dist/HarmonyMerge.app" -ov -format UDZO "dist/HarmonyMerge-arm64.dmg"
+          codesign --force --sign "$DEVELOPER_ID" --timestamp "dist/HarmonyMerge-arm64.dmg"
+          xcrun notarytool submit "dist/HarmonyMerge-arm64.dmg" \
+            --apple-id "$APPLE_ID" \
+            --team-id "$APPLE_TEAM_ID" \
+            --password "$APPLE_APP_SPECIFIC_PASSWORD" \
+            --wait
+          xcrun stapler staple "dist/HarmonyMerge-arm64.dmg"
+
+      - name: Upload Release Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HarmonyMerge-macOS-arm64
+          path: dist/

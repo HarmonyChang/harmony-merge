@@ -1,0 +1,30 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>04-replace-confirm</title><style>body{margin:0}
+.w *{box-sizing:border-box}
+.w{font-family:-apple-system,"SF Pro Text","PingFang SC",sans-serif;color:#1D1D1F;font-size:13px}
+.mono{font-family:"SF Mono",Menlo,monospace;font-size:12.5px}
+.btn{height:28px;padding:0 12px;border:1px solid #D8D9DF;border-radius:7px;background:#fff;font:inherit;color:#1D1D1F;display:inline-flex;align-items:center;gap:6px}
+.pri{background:#4F5BD5;border-color:#4F5BD5;color:#fff}
+.danger{background:#FDECEC;border-color:#E5484D;color:#9B1C22;font-weight:600}
+.dot{width:12px;height:12px;border-radius:50%}
+.tg{display:inline-block;padding:2px 8px;border-radius:6px;font-size:12px}
+.card{border:1px solid #E3E4E9;border-radius:10px;background:#fff}
+.rw{display:flex;align-items:center;gap:12px;height:30px;padding:0 14px;border-bottom:1px solid #EEEEF2}
+.sub{color:#5B5B63;font-size:12px}</style></head><body>
+<div class="w" style="width:1280px;height:620px;background:#D9DCE3;padding:40px;position:relative">
+<div style="width:1200px;height:540px;background:#fff;border-radius:12px;border:1px solid #C9CBD3;box-shadow:0 12px 32px rgba(20,20,30,.18);display:flex;flex-direction:column;overflow:hidden;position:relative">
+<div style="height:48px;background:#F1F1F4;border-bottom:1px solid #E3E4E9;display:flex;align-items:center;padding:0 16px;gap:8px"><span class="dot" style="background:#FF5F57"></span><span class="dot" style="background:#FEBC2E"></span><span class="dot" style="background:#28C840"></span><span style="width:16px"></span><div style="height:30px;padding:0 12px;border-radius:8px;background:#fff;border:1px solid #D8D9DF;display:flex;align-items:center">SyncService.java</div></div>
+<div style="flex:1;background:#fff;display:flex;padding:20px;gap:20px;color:#9A9AA2"><div style="flex:1;background:#FFF6DC;height:36px;border-radius:4px"></div><div style="flex:1;background:#FFF6DC;height:36px;border-radius:4px"></div></div>
+<div style="position:absolute;inset:0;background:rgba(20,20,30,.28)"></div>
+<div style="position:absolute;left:300px;top:64px;width:600px;background:#F6F6F8;border-radius:14px;box-shadow:0 20px 48px rgba(20,20,30,.35);border:1px solid #C9CBD3;padding:22px;display:flex;flex-direction:column;gap:13px">
+<div style="display:flex;gap:12px;align-items:center"><div style="width:40px;height:40px;border-radius:10px;background:#FFF6DC;border:1px solid #F5A623;display:flex;align-items:center;justify-content:center;font-weight:700;color:#7A5200;font-size:18px">!</div>
+<div><div style="font-weight:600;font-size:15px">将左侧 5 处差异应用到右侧？</div><div class="sub">目标文件（右侧视角）：~/work/sync-v2/SyncService.java</div></div></div>
+<div class="card" style="overflow:hidden;font-size:12px">
+<div class="rw"><span class="tg" style="background:#E6F6EA;color:#1E6B35">+ 新增</span><span>2 行</span><span style="flex:1"></span><span class="sub">目标第 4、12 行</span></div>
+<div class="rw"><span class="tg" style="background:#FFF6DC;color:#7A5200">~ 修改</span><span>2 行</span><span style="flex:1"></span><span class="sub">目标第 6、9 行</span></div>
+<div class="rw" style="border:0"><span class="tg" style="background:#FDECEC;color:#9B1C22">− 删除</span><span>2 行</span><span style="flex:1"></span><span class="sub">目标第 10–11 行</span></div></div>
+<div class="sub" style="line-height:1.6">右侧当前<b style="color:#9B1C22">有未保存的编辑</b>，且磁盘文件于 15:52 被外部程序修改。本次操作将覆盖右侧内存缓冲区；后续保存时按设置备份原文件，写入失败自动回滚。</div>
+<div style="display:flex;flex-direction:column;gap:6px"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" checked> 保存时将原文件备份到系统废纸篓（可在设置中切换为 .bak）</label><div class="sub" style="color:#7A5200">存在未保存编辑或外部磁盘变更时，此风险级确认不可关闭。</div></div>
+<div style="display:flex;gap:8px"><button class="btn">查看磁盘变更</button><span style="flex:1"></span><button class="btn pri">取消 ⎋</button><button class="btn danger">覆盖右侧缓冲区</button></div></div>
+<div style="position:absolute;left:340px;bottom:18px;background:#2B2D36;color:#fff;border-radius:10px;padding:10px 14px;display:flex;gap:14px;align-items:center;font-size:12.5px"><span>已将 1 个差异块合并到右侧（未保存）</span><span style="color:#B8BBF5">撤销 ⌘Z</span><span style="color:#9A9AA2">定位更改</span></div>
+</div></div>
+</body></html>

@@ -1,0 +1,82 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>01-text-diff-light</title><style>body{margin:0}
+.w *{box-sizing:border-box}
+.w{font-family:-apple-system,"SF Pro Text","PingFang SC",sans-serif;color:#1D1D1F;font-size:13px}
+.mono{font-family:"SF Mono",Menlo,monospace;font-size:12.5px}
+.r{display:flex;height:24px;align-items:center}
+.n{width:44px;flex:none;text-align:right;padding-right:12px;color:#767680}
+.t{white-space:pre}
+.a{background:#E6F6EA;box-shadow:inset 3px 0 0 #34A853}
+.d{background:#FDECEC;box-shadow:inset 3px 0 0 #E5484D}
+.m{background:#FFF6DC;box-shadow:inset 3px 0 0 #F5A623}
+.cur{box-shadow:inset 3px 0 0 #F5A623,inset 0 1.5px 0 #4F5BD5,inset 0 -1.5px 0 #4F5BD5}
+.f{background:repeating-linear-gradient(135deg,#F4F4F6 0 6px,#EBEBEF 6px 12px)}
+.ia{background:#B5E5C1}.id{background:#F7BFBF}.im{background:#FBE19A}
+.k{color:#9B3FA8}.s{color:#B5472A}.c{color:#6B7280}
+.btn{height:28px;padding:0 10px;border:1px solid #D8D9DF;border-radius:7px;background:#fff;font:inherit;color:#1D1D1F;display:inline-flex;align-items:center;gap:6px}
+.btn-xs{height:22px;padding:0 8px;border:1px solid #D8D9DF;border-radius:6px;background:#fff;font-size:11.5px;color:#1D1D1F;display:inline-flex;align-items:center;gap:4px}
+.pri{background:#4F5BD5;border-color:#4F5BD5;color:#fff}
+.tab{height:30px;padding:0 12px;border-radius:8px;display:flex;align-items:center;gap:6px}
+.dot{width:12px;height:12px;border-radius:50%}
+.dirty{width:7px;height:7px;border-radius:50%;background:#F5A623;display:inline-block}
+.tg{display:inline-block;padding:2px 8px;border-radius:6px;font-size:12px}</style></head><body>
+<div class="w" style="width:1280px;height:620px;background:#D9DCE3;padding:40px">
+<div style="width:1200px;height:540px;background:#fff;border-radius:12px;border:1px solid #C9CBD3;box-shadow:0 12px 32px rgba(20,20,30,.18);display:flex;flex-direction:column;overflow:hidden">
+<div style="height:48px;background:#F1F1F4;border-bottom:1px solid #E3E4E9;display:flex;align-items:center;padding:0 16px;gap:8px"><span class="dot" style="background:#FF5F57"></span><span class="dot" style="background:#FEBC2E"></span><span class="dot" style="background:#28C840"></span><span style="width:16px"></span>
+<div class="tab" style="background:#fff;border:1px solid #D8D9DF">SyncService.java<span class="dirty" title="右侧未保存"></span></div><div class="tab" style="color:#5B5B63">sync-v1 ↔ sync-v2</div><span style="flex:1"></span><span style="color:#5B5B63">命令面板 ⌘K</span></div>
+<div style="height:44px;background:#F8F8FA;border-bottom:1px solid #E3E4E9;display:flex;align-items:center;padding:0 16px;gap:8px">
+<button class="btn" aria-label="上一处差异">↑ 上一处</button><button class="btn" aria-label="下一处差异">↓ 下一处</button><span style="width:6px"></span>
+<button class="btn">全部 →</button><button class="btn">← 全部</button><span style="width:6px"></span>
+<button class="btn pri">并排</button><button class="btn">上下</button><button class="btn" aria-label="显示不可见字符">¶ 空白符</button><button class="btn">忽略规则 ▾</button><span style="flex:1"></span><span style="color:#4F5BD5;font-weight:600">差异 2 / 5</span></div>
+<div style="height:36px;display:flex;border-bottom:1px solid #E3E4E9;font-size:12px;color:#3A3A40">
+<div style="flex:1;display:flex;align-items:center;padding:0 16px;gap:8px;min-width:0"><b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">~/work/sync-v1/SyncService.java</b><span class="tg" style="background:#F1F1F4;flex:none">UTF-8 · LF</span><span style="flex:1"></span><button class="btn-xs" style="color:#5B5B63;flex:none">只读锁</button><button class="btn-xs" style="color:#767680;flex:none">已保存</button></div><div style="width:64px;flex:none"></div>
+<div style="flex:1;display:flex;align-items:center;padding:0 16px;gap:8px;min-width:0"><span class="dirty" style="flex:none"></span><b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">~/work/sync-v2/SyncService.java</b><span class="tg" style="background:#F1F1F4;flex:none">UTF-8 · LF</span><span style="flex:1"></span><button class="btn-xs" style="color:#5B5B63;flex:none">只读锁</button><button class="btn-xs pri" style="flex:none">保存 ⌘S</button></div><div style="width:20px;flex:none"></div></div>
+<div style="display:flex;height:384px">
+<div style="flex:1;overflow:hidden">
+<div class="r"><span class="n mono">1</span><span class="t mono"><span class="k">package</span> com.harmony.sync;</span></div>
+<div class="r"><span class="n mono">2</span></div>
+<div class="r"><span class="n mono">3</span><span class="t mono"><span class="k">import</span> java.util.List;</span></div>
+<div class="r d"><span class="n mono">4</span><span class="t mono"><span class="k">import</span> <span class="id">java.util.Map</span>;</span></div>
+<div class="r"><span class="n mono">5</span></div>
+<div class="r"><span class="n mono">6</span><span class="t mono"><span class="k">public class</span> SyncService {</span></div>
+<div class="r m cur"><span class="n mono">7</span><span class="t mono">    <span class="k">private final int</span> retry = <span class="im">3</span>;</span></div>
+<div class="r"><span class="n mono">8</span></div>
+<div class="r"><span class="n mono">9</span><span class="t mono">    <span class="k">public</span> Result run(Task task) {</span></div>
+<div class="r m"><span class="n mono">10</span><span class="t mono">        log.info(<span class="s">"start "</span><span class="im"> + task.id()</span>);</span></div>
+<div class="r f"><span class="n"></span></div><div class="r f"><span class="n"></span></div>
+<div class="r"><span class="n mono">11</span><span class="t mono">        <span class="k">return</span> engine.execute(task);</span></div>
+<div class="r d"><span class="n mono">12</span><span class="t mono">        <span class="c">// TODO: cleanup</span></span></div>
+<div class="r"><span class="n mono">13</span><span class="t mono">    }</span></div>
+<div class="r"><span class="n mono">14</span><span class="t mono">}</span></div></div>
+<svg width="64" height="384" viewBox="0 0 64 384" style="flex:none;background:#FAFAFB" aria-label="差异连接带" role="img">
+<g stroke-width="1">
+<path d="M0,72 C24,75 40,75 64,72 V96 C40,93 24,93 0,96Z" fill="#FDECEC" stroke="#E5484D"/>
+<path d="M0,144 C24,147 40,147 64,144 V168 C40,165 24,165 0,168Z" fill="#FFF6DC" stroke="#4F5BD5" stroke-width="1.6"/>
+<path d="M0,216 C24,219 40,219 64,216 V240 C40,237 24,237 0,240Z" fill="#FFF6DC" stroke="#F5A623"/>
+<path d="M0,240 C24,243 40,243 64,240 V288 C40,285 24,285 0,288Z" fill="#E6F6EA" stroke="#34A853"/>
+<path d="M0,312 C24,315 40,315 64,312 V336 C40,333 24,333 0,336Z" fill="#FDECEC" stroke="#E5484D"/></g>
+<g fill="#fff" stroke="#4F5BD5"><circle cx="20" cy="84" r="8"/><circle cx="44" cy="84" r="8"/><circle cx="20" cy="156" r="8" fill="#4F5BD5"/><circle cx="44" cy="156" r="8" fill="#4F5BD5"/><circle cx="20" cy="228" r="8"/><circle cx="44" cy="228" r="8"/><circle cx="20" cy="264" r="8"/><circle cx="44" cy="264" r="8"/><circle cx="20" cy="324" r="8"/><circle cx="44" cy="324" r="8"/></g>
+<g fill="#4F5BD5" font-size="11" text-anchor="middle"><text x="20" y="88">→</text><text x="44" y="88">←</text><text x="20" y="160" fill="#fff">→</text><text x="44" y="160" fill="#fff">←</text><text x="20" y="232">→</text><text x="44" y="232">←</text><text x="20" y="268">→</text><text x="44" y="268">←</text><text x="20" y="328">→</text><text x="44" y="328">←</text></g></svg>
+<div style="flex:1;overflow:hidden">
+<div class="r"><span class="n mono">1</span><span class="t mono"><span class="k">package</span> com.harmony.sync;</span></div>
+<div class="r"><span class="n mono">2</span></div>
+<div class="r"><span class="n mono">3</span><span class="t mono"><span class="k">import</span> java.util.List;</span></div>
+<div class="r f"><span class="n"></span></div>
+<div class="r"><span class="n mono">4</span></div>
+<div class="r"><span class="n mono">5</span><span class="t mono"><span class="k">public class</span> SyncService {</span></div>
+<div class="r m cur"><span class="n mono">6</span><span class="t mono">    <span class="k">private final int</span> retry = <span class="im">5</span>;</span></div>
+<div class="r"><span class="n mono">7</span></div>
+<div class="r"><span class="n mono">8</span><span class="t mono">    <span class="k">public</span> Result run(Task task) {</span></div>
+<div class="r m"><span class="n mono">9</span><span class="t mono">        log.info(<span class="s">"start {}"</span><span class="im">, task.id()</span>);</span></div>
+<div class="r a"><span class="n mono">10</span><span class="t mono">        Duration timeout = Duration.<span class="ia">ofSeconds(30)</span>;</span></div>
+<div class="r a"><span class="n mono">11</span><span class="t mono">        task.setTimeout(timeout);</span></div>
+<div class="r"><span class="n mono">12</span><span class="t mono">        <span class="k">return</span> engine.execute(task);</span></div>
+<div class="r f"><span class="n"></span></div>
+<div class="r"><span class="n mono">13</span><span class="t mono">    }</span></div>
+<div class="r"><span class="n mono">14</span><span class="t mono">}</span></div></div>
+<div style="width:20px;background:#F7F7F9;border-left:1px solid #E3E4E9;position:relative"><div style="position:absolute;left:0;right:0;top:0;height:230px;border:1.5px solid #4F5BD5;background:rgba(79,91,213,.08)"></div>
+<div style="position:absolute;left:4px;right:4px;top:43px;height:14px;background:#E5484D"></div><div style="position:absolute;left:2px;right:2px;top:86px;height:14px;background:#F5A623;outline:1.5px solid #4F5BD5"></div><div style="position:absolute;left:4px;right:4px;top:130px;height:14px;background:#F5A623"></div><div style="position:absolute;left:4px;right:4px;top:144px;height:29px;background:#34A853"></div><div style="position:absolute;left:4px;right:4px;top:187px;height:14px;background:#E5484D"></div></div>
+</div>
+<div style="height:28px;background:#F1F1F4;border-top:1px solid #E3E4E9;display:flex;align-items:center;padding:0 16px;gap:18px;font-size:12px;color:#3A3A40">
+<span>5 处差异</span><span>+2 &nbsp;−2 &nbsp;~2</span><span>⌃⌥↑/↓ 导航 · ⌃⌥→/← 合并</span><span style="flex:1"></span><span>Ln 7, Col 31</span><span>Java</span><span>UTF-8</span></div>
+</div></div>
+</body></html>

@@ -1,0 +1,41 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>06-dir-diff-dark</title><style>body{margin:0}
+.w *{box-sizing:border-box}
+.w{font-family:-apple-system,"SF Pro Text","PingFang SC",sans-serif;color:#E6E6EA;font-size:13px}
+.mono{font-family:"SF Mono",Menlo,monospace;font-size:12px}
+.btn{height:26px;padding:0 10px;border:1px solid #44454D;border-radius:7px;background:#2F3036;font:inherit;font-size:12.5px;color:#E6E6EA;display:inline-flex;align-items:center;gap:6px}
+.pri{background:#4F5BD5;border-color:#4F5BD5;color:#fff}
+.tab{height:30px;padding:0 12px;border-radius:8px;display:flex;align-items:center;gap:6px}
+.dot{width:12px;height:12px;border-radius:50%}
+.tg{display:inline-block;padding:1px 7px;border-radius:6px;font-size:11.5px}
+.tr{display:grid;grid-template-columns:28px 104px 1fr 84px 104px 84px 104px;align-items:center;height:26px;padding:0 16px;border-bottom:1px solid #2F3036;font-size:12.5px}
+.tr span:nth-child(n+4){color:#A0A1AA;font-variant-numeric:tabular-nums}</style></head><body>
+<div class="w" style="width:1280px;height:620px;background:#0F1014;padding:40px">
+<div style="width:1200px;height:540px;background:#1E1F24;border-radius:12px;border:1px solid #3A3B42;box-shadow:0 12px 32px rgba(20,20,30,.18);display:flex;flex-direction:column;overflow:hidden">
+<div style="height:48px;background:#2A2B31;border-bottom:1px solid #3A3B42;display:flex;align-items:center;padding:0 16px;gap:8px"><span class="dot" style="background:#FF5F57"></span><span class="dot" style="background:#FEBC2E"></span><span class="dot" style="background:#28C840"></span><span style="width:16px"></span>
+<div class="tab" style="color:#A0A1AA">SyncService.java</div><div class="tab" style="background:#1E1F24;border:1px solid #44454D">sync-v1 ↔ sync-v2</div><span style="flex:1"></span><span style="color:#A0A1AA">命令面板 ⌘K</span></div>
+<div style="height:40px;background:#25262B;border-bottom:1px solid #3A3B42;display:flex;align-items:center;padding:0 16px;gap:8px">
+<button class="btn">比对：大小 + 时间 ▾</button><button class="btn">过滤：.gitignore + .DS_Store ▾</button><button class="btn">同步模式：左 → 右（镜像） ▾</button><span style="flex:1"></span><button class="btn">重新比对 ⌘R</button></div>
+<div style="height:32px;display:flex;align-items:center;border-bottom:1px solid #3A3B42;font-size:12px;color:#C4C5CC;background:#1E1F24">
+<div style="flex:1;display:flex;align-items:center;padding:0 16px;gap:8px"><span style="color:#A0A1AA">左侧</span><b class="mono">/Users/harmony/work/sync-v1</b></div>
+<div style="color:#A0A1AA;padding:0 8px">↔</div>
+<div style="flex:1;display:flex;align-items:center;padding:0 16px;gap:8px"><span style="color:#A0A1AA">右侧</span><b class="mono">/Users/harmony/work/sync-v2</b></div></div>
+<div style="height:36px;display:flex;align-items:center;padding:0 16px;gap:8px;border-bottom:1px solid #3A3B42">
+<button class="btn pri">全部 8</button><button class="btn">不同 2</button><button class="btn">仅左 1</button><button class="btn">仅右 2</button><button class="btn">相同 3</button><span style="flex:1"></span><span style="font-size:12px;color:#A0A1AA">已勾选 5 项差异文件</span></div>
+<div class="tr" style="height:26px;background:#25262B;font-size:12px;color:#A0A1AA"><span><input type="checkbox" checked></span><span>状态</span><span>名称</span><span>左 大小</span><span>左 修改时间</span><span>右 大小</span><span>右 修改时间</span></div>
+<div style="flex:1;overflow:hidden">
+<div class="tr" style="font-weight:600"><span></span><span><b class="tg" style="background:#3D3420;color:#F5C76A">≠ 3 项</b></span><span>▾ src/main/java</span><span></span><span></span><span></span><span></span></div>
+<div class="tr" style="background:#2A2E5C;box-shadow:inset 3px 0 0 #4F5BD5"><span><input type="checkbox" checked></span><span><b class="tg" style="background:#3D3420;color:#F5C76A">≠ 不同</b></span><span>&nbsp;&nbsp;&nbsp;&nbsp;SyncService.java</span><span>3.2 KB</span><span>12-02 14:20</span><span>3.4 KB</span><span style="color:#E6E6EA;font-weight:600">12-03 16:05</span></div>
+<div class="tr"><span><input type="checkbox"></span><span><b class="tg" style="background:#2A2B31;color:#A0A1AA">= 相同</b></span><span>&nbsp;&nbsp;&nbsp;&nbsp;Config.java</span><span>1.8 KB</span><span>11-20 09:12</span><span>1.8 KB</span><span>11-20 09:12</span></div>
+<div class="tr"><span><input type="checkbox" checked></span><span><b class="tg" style="background:#3F2327;color:#FF9A9F">◀ 仅左</b></span><span>&nbsp;&nbsp;&nbsp;&nbsp;LegacyUtil.java</span><span>1.1 KB</span><span>10-08 18:40</span><span>—</span><span>—</span></div>
+<div class="tr"><span><input type="checkbox" checked></span><span><b class="tg" style="background:#1F3A2A;color:#7FD99B">仅右 ▶</b></span><span>&nbsp;&nbsp;&nbsp;&nbsp;RetryPolicy.java</span><span>—</span><span>—</span><span>2.4 KB</span><span>12-03 15:48</span></div>
+<div class="tr" style="font-weight:600"><span></span><span><b class="tg" style="background:#3D3420;color:#F5C76A">≠ 2 项</b></span><span>▾ resources</span><span></span><span></span><span></span><span></span></div>
+<div class="tr"><span><input type="checkbox" checked></span><span><b class="tg" style="background:#3D3420;color:#F5C76A">≠ 不同</b></span><span>&nbsp;&nbsp;&nbsp;&nbsp;application.yml</span><span>0.9 KB</span><span>12-01 10:02</span><span>1.0 KB</span><span style="color:#E6E6EA;font-weight:600">12-03 11:30</span></div>
+<div class="tr"><span><input type="checkbox"></span><span><b class="tg" style="background:#2A2B31;color:#A0A1AA">= 相同</b></span><span>&nbsp;&nbsp;&nbsp;&nbsp;logback.xml</span><span>2.1 KB</span><span>09-15 13:00</span><span>2.1 KB</span><span>09-15 13:00</span></div>
+<div class="tr"><span><input type="checkbox" checked></span><span><b class="tg" style="background:#1F3A2A;color:#7FD99B">仅右 ▶</b></span><span>&nbsp;&nbsp;&nbsp;&nbsp;schema.sql</span><span>—</span><span>—</span><span>5.6 KB</span><span>12-03 14:10</span></div>
+<div class="tr" style="font-weight:600"><span></span><span><b class="tg" style="background:#3D3420;color:#F5C76A">≠ 含差异</b></span><span>▸ test （已折叠）</span><span></span><span></span><span></span><span></span></div>
+<div class="tr"><span><input type="checkbox"></span><span><b class="tg" style="background:#2A2B31;color:#A0A1AA">= 相同</b></span><span>README.md</span><span>0.6 KB</span><span>08-30 17:22</span><span>0.6 KB</span><span>08-30 17:22</span></div></div>
+<div style="height:44px;border-top:1px solid #3A3B42;background:#25262B;display:flex;align-items:center;padding:0 16px;gap:10px">
+<b>同步预览（Dry Run · 左 → 右镜像）</b><span class="tg" style="background:#1F3A2A;color:#7FD99B">创建 1</span><span class="tg" style="background:#3D3420;color:#F5C76A">覆盖 2</span><span class="tg" style="background:#3F2327;color:#FF9A9F">删除 2（入废纸篓）</span><span style="flex:1"></span><button class="btn">查看明细清单</button><button class="btn">取消</button><button class="btn pri">确认并执行同步</button></div>
+<div style="height:26px;background:#2A2B31;border-top:1px solid #3A3B42;display:flex;align-items:center;padding:0 16px;font-size:12px;color:#C4C5CC;gap:18px"><span>已选 5 项</span><span>双击打开文本比对</span><span style="flex:1"></span><span style="color:#A0A1AA">文件名 NFC 归一化 · 不跟随符号链接</span></div>
+</div></div>
+</body></html>

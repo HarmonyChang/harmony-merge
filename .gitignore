@@ -1,0 +1,30 @@
+# OS & Editor
+.DS_Store
+*.swp
+.idea/
+.vscode/
+*.xcuserstate
+xcuserdata/
+DerivedData/
+
+# Secrets & Local Env
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# AI Working Artifacts & Local Config
+.tmp/
+.claude/settings.local.json
+
+# Rust
+rust/target/
+**/target/
+**/*.rs.bk
+
+# Swift / Xcode
+macos/.build/
+macos/.swiftpm/
+*.xcframework/
+macos/Generated/
+dist/

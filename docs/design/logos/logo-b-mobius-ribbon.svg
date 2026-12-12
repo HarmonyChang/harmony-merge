@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <!-- Midnight navy squircle matching DBParity -->
+    <linearGradient id="bgB" x1="512" y1="96" x2="512" y2="928" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#19283D"/>
+      <stop offset="55%" stop-color="#111C2C"/>
+      <stop offset="100%" stop-color="#0A111C"/>
+    </linearGradient>
+    <radialGradient id="ambientB" cx="50%" cy="44%" r="54%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.16"/>
+      <stop offset="65%" stop-color="#10B981" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#0A111C" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rimB" x1="96" y1="96" x2="928" y2="928" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#60A5FA" stop-opacity="0.42"/>
+      <stop offset="100%" stop-color="#34D399" stop-opacity="0.34"/>
+    </linearGradient>
+
+    <!-- Left cobalt-blue folded ribbon -->
+    <linearGradient id="leftRibB" x1="220" y1="260" x2="560" y2="760" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#60A5FA"/>
+      <stop offset="50%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#1D4ED8"/>
+    </linearGradient>
+    <!-- Right emerald-cyan folded ribbon -->
+    <linearGradient id="rightRibB" x1="804" y1="260" x2="464" y2="760" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34D399"/>
+      <stop offset="50%" stop-color="#10B981"/>
+      <stop offset="100%" stop-color="#0D9488"/>
+    </linearGradient>
+    <!-- Center frosted glass crossover ribbon -->
+    <linearGradient id="glassBridgeB" x1="360" y1="340" x2="664" y2="680" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#BAE6FD" stop-opacity="0.96"/>
+      <stop offset="50%" stop-color="#7DD3FC" stop-opacity="0.90"/>
+      <stop offset="100%" stop-color="#6EE7B7" stop-opacity="0.96"/>
+    </linearGradient>
+    <filter id="dropB" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="18" stdDeviation="18" flood-color="#020617" flood-opacity="0.55"/>
+    </filter>
+    <clipPath id="clipB">
+      <rect x="96" y="96" width="832" height="832" rx="188" ry="188"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#clipB)">
+    <rect x="96" y="96" width="832" height="832" fill="url(#bgB)"/>
+    <rect x="96" y="96" width="832" height="832" fill="url(#ambientB)"/>
+  </g>
+  <rect x="100" y="100" width="824" height="824" rx="184" ry="184" fill="none" stroke="url(#rimB)" stroke-width="6"/>
+
+  <!-- 3D Interlocking Ribbon Merge ("M" / Dual-Stream Convergence) -->
+  <g filter="url(#dropB)">
+    <!-- Left vertical pillar curving down-right into center merge -->
+    <path d="M 272 720 L 272 340 C 272 288, 336 266, 372 306 L 512 462 L 434 548 L 368 474 L 368 720 C 368 748, 346 770, 320 770 C 294 770, 272 748, 272 720 Z"
+          fill="url(#leftRibB)"/>
+
+    <!-- Right vertical pillar curving down-left into center merge -->
+    <path d="M 752 720 L 752 340 C 752 288, 688 266, 652 306 L 512 462 L 590 548 L 656 474 L 656 720 C 656 748, 678 770, 704 770 C 730 770, 752 748, 752 720 Z"
+          fill="url(#rightRibB)"/>
+
+    <!-- Central merged glowing glass chevron / unified stem -->
+    <path d="M 380 315 L 512 462 L 644 315 C 668 288, 712 290, 734 318 C 752 342, 748 378, 726 402 L 552 596 C 530 620, 494 620, 472 596 L 298 402 C 276 378, 272 342, 290 318 C 312 290, 356 288, 380 315 Z"
+          fill="url(#glassBridgeB)" opacity="0.94"/>
+
+    <!-- Unified bottom crystal node (merged result) -->
+    <rect x="464" y="636" width="96" height="132" rx="48" fill="url(#glassBridgeB)"/>
+  </g>
+</svg>

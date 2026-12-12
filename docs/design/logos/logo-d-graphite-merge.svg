@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <!-- Pure Graphite obsidian squircle matching Harmony Term Graphite -->
+    <linearGradient id="bgD" x1="512" y1="96" x2="512" y2="928" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E1E22"/>
+      <stop offset="55%" stop-color="#121215"/>
+      <stop offset="100%" stop-color="#09090B"/>
+    </linearGradient>
+    <radialGradient id="ambientD" cx="56%" cy="30%" r="50%">
+      <stop offset="0%" stop-color="#A3E635" stop-opacity="0.14"/>
+      <stop offset="60%" stop-color="#38BDF8" stop-opacity="0.05"/>
+      <stop offset="100%" stop-color="#09090B" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rimD" x1="96" y1="96" x2="928" y2="928" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.08"/>
+    </linearGradient>
+    <linearGradient id="silverD" x1="280" y1="260" x2="720" y2="760" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FAFAFA"/>
+      <stop offset="100%" stop-color="#9CA3AF"/>
+    </linearGradient>
+    <linearGradient id="limePulseD" x1="680" y1="680" x2="380" y2="300" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="55%" stop-color="#34D399"/>
+      <stop offset="100%" stop-color="#A3E635"/>
+    </linearGradient>
+    <filter id="glowD" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="18" result="b"/>
+      <feMerge>
+        <feMergeNode in="b"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <clipPath id="clipD">
+      <rect x="96" y="96" width="832" height="832" rx="188" ry="188"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#clipD)">
+    <rect x="96" y="96" width="832" height="832" fill="url(#bgD)"/>
+    <rect x="96" y="96" width="832" height="832" fill="url(#ambientD)"/>
+  </g>
+  <rect x="100" y="100" width="824" height="824" rx="184" ry="184" fill="none" stroke="url(#rimD)" stroke-width="6"/>
+
+  <!-- Ultra-crisp Git/Merge Topology Mark -->
+  <!-- Left silver main trunk -->
+  <path d="M 356 718 L 356 322" fill="none" stroke="url(#silverD)" stroke-width="66" stroke-linecap="round"/>
+
+  <!-- Right incoming branch curving smoothly into top merge node -->
+  <path d="M 672 678 C 672 496, 540 486, 356 322" fill="none" stroke="url(#limePulseD)" stroke-width="66" stroke-linecap="round" filter="url(#glowD)"/>
+
+  <!-- Origin nodes (hollow precision rings) -->
+  <circle cx="356" cy="718" r="54" fill="#121215" stroke="#E4E4E7" stroke-width="26"/>
+  <circle cx="672" cy="678" r="54" fill="#121215" stroke="#38BDF8" stroke-width="26"/>
+
+  <!-- Top glowing merge commit node (Lime green signature from Harmony Term Graphite!) -->
+  <circle cx="356" cy="312" r="62" fill="#A3E635" filter="url(#glowD)"/>
+  <circle cx="356" cy="312" r="24" fill="#111810"/>
+</svg>

@@ -1,0 +1,4 @@
+module HarmonyMergeCABI {
+    header "harmony_merge_cabi.h"
+    export *
+}

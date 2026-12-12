@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <!-- Deep Nebula squircle matching Harmony Term Nebula -->
+    <linearGradient id="bgC" x1="512" y1="96" x2="512" y2="928" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E1B2E"/>
+      <stop offset="55%" stop-color="#141220"/>
+      <stop offset="100%" stop-color="#0B0A13"/>
+    </linearGradient>
+    <radialGradient id="ambientC" cx="50%" cy="50%" r="54%">
+      <stop offset="0%" stop-color="#8B5CF6" stop-opacity="0.22"/>
+      <stop offset="55%" stop-color="#38BDF8" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#0B0A13" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rimC" x1="96" y1="96" x2="928" y2="928" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#C4B5FD" stop-opacity="0.42"/>
+      <stop offset="50%" stop-color="#818CF8" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.40"/>
+    </linearGradient>
+
+    <linearGradient id="leftBarC" x1="280" y1="260" x2="280" y2="764" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#C084FC"/>
+      <stop offset="100%" stop-color="#6366F1"/>
+    </linearGradient>
+    <linearGradient id="rightBarC" x1="744" y1="260" x2="744" y2="764" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#2DD4BF"/>
+    </linearGradient>
+    <linearGradient id="ribbonC" x1="310" y1="430" x2="714" y2="590" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#A78BFA" stop-opacity="0.95"/>
+      <stop offset="50%" stop-color="#6366F1" stop-opacity="0.90"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.95"/>
+    </linearGradient>
+    <filter id="glowC" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="18" result="b"/>
+      <feMerge>
+        <feMergeNode in="b"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <clipPath id="clipC">
+      <rect x="96" y="96" width="832" height="832" rx="188" ry="188"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#clipC)">
+    <rect x="96" y="96" width="832" height="832" fill="url(#bgC)"/>
+    <rect x="96" y="96" width="832" height="832" fill="url(#ambientC)"/>
+  </g>
+  <rect x="100" y="100" width="824" height="824" rx="184" ry="184" fill="none" stroke="url(#rimC)" stroke-width="6"/>
+
+  <!-- Geometric "H" formed by two side-by-side code rails bridged by HarmonyMerge's signature Bezier Connector Ribbon -->
+  <!-- Signature flowing Bezier connector ribbon -->
+  <path d="M 326 368 C 460 368, 564 468, 698 468 L 698 616 C 564 616, 460 516, 326 516 Z"
+        fill="url(#ribbonC)" filter="url(#glowC)"/>
+  <!-- Subtle glass highlight line along ribbon center -->
+  <path d="M 340 442 C 465 442, 559 542, 684 542"
+        fill="none" stroke="#E0F2FE" stroke-width="14" stroke-linecap="round" opacity="0.72"/>
+
+  <!-- Left rail -->
+  <rect x="252" y="256" width="96" height="512" rx="48" fill="url(#leftBarC)" filter="url(#glowC)"/>
+  <!-- Right rail -->
+  <rect x="676" y="256" width="96" height="512" rx="48" fill="url(#rightBarC)" filter="url(#glowC)"/>
+
+  <!-- Crisp inner specular accent dots on active diff segments -->
+  <rect x="284" y="388" width="32" height="108" rx="16" fill="#F5F3FF" opacity="0.9"/>
+  <rect x="708" y="488" width="32" height="108" rx="16" fill="#ECFEFF" opacity="0.9"/>
+</svg>
