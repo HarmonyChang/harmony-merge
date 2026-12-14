@@ -85,6 +85,18 @@ struct HarmonyChangelogEntry: Equatable, Sendable {
 
     static let bundledHistory: [HarmonyChangelogEntry] = [
         HarmonyChangelogEntry(
+            version: "0.5.1",
+            title: "文本比对与三路合并跨屏选区及快捷复制全面升级",
+            releaseDate: "2026-12-14",
+            notes: [
+                "文本比对支持跨屏 Shift+Click 选区、全套键盘 Shift 扩展（方向键 / 按词 / 行首尾 / 翻页 / 文档首尾）与视口自动跟随，只读窗格同步保留低饱和度光标锚点方便确认起点。",
+                "新增 60Hz 拖拽边缘平滑自动滚屏、双击选词、三击选整行与行号槽点击 / Shift+Click / 拖拽整行连选，按 ESC 可快速清除选区。",
+                "重写多行选区复制引擎：严格按首尾列精确裁切、自动跳过空占位行，采用 4,096 行分块拉取彻底解除 5,000 行复制截断上限；右键菜单保留选区并新增复制选中/当前行/差异块/整侧全文。",
+                "左右路径栏新增一键复制整侧全文按钮、状态栏实时显示选中行数与 2 秒轻量复制 Toast；三路合并三栏视图与底部结果编辑区同步升级跨屏选区、边缘滚屏与右键复制。"
+            ],
+            releaseURL: URL(string: "https://github.com/HarmonyChang/harmony-merge/releases/tag/v0.5.1")
+        ),
+        HarmonyChangelogEntry(
             version: "0.5.0",
             title: "三路合并、手动对齐锚点、Git 深度集成与现代科技风 UI",
             releaseDate: "2026-12-03",
@@ -225,10 +237,10 @@ final class AppUpdateService {
     ) {
         self.currentVersionString = (currentVersionString?.trimmingCharacters(in: .whitespacesAndNewlines)).flatMap {
             $0.isEmpty ? nil : $0
-        } ?? "0.5.0"
+        } ?? "0.5.1"
         self.currentBuildString = (currentBuildString?.trimmingCharacters(in: .whitespacesAndNewlines)).flatMap {
             $0.isEmpty ? nil : $0
-        } ?? "500"
+        } ?? "501"
         self.userDefaults = userDefaults
         self.dataFetcher = dataFetcher ?? { req in
             try await URLSession.shared.data(for: req)

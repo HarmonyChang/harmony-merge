@@ -11,7 +11,7 @@
 [![Platform](https://img.shields.io/badge/macOS-14%2B%20Apple%20Silicon-007AFF?style=flat-square&logo=apple&logoColor=white)](https://github.com/HarmonyChang/harmony-merge)
 [![Frontend](https://img.shields.io/badge/Swift%206-AppKit%20%2B%20Core%20Text-F05138?style=flat-square&logo=swift&logoColor=white)](macos/)
 [![Core](https://img.shields.io/badge/Rust-Core%20Engine-DEA584?style=flat-square&logo=rust&logoColor=black)](rust/)
-[![Version](https://img.shields.io/badge/Version-v0.5.0-2563EB?style=flat-square)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/Version-v0.5.1-2563EB?style=flat-square)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/License-MIT-10B981?style=flat-square)](LICENSE)
 
 </div>

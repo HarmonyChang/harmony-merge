@@ -18,7 +18,7 @@ struct IPCResponse: Codable {
 
 func printUsage() {
     let text = """
-    HarmonyMerge CLI (mrg) v0.5.0
+    HarmonyMerge CLI (mrg) v0.5.1
 
     用法:
       mrg [选项] <左侧路径> <右侧路径>
@@ -107,7 +107,7 @@ for arg in args {
         printUsage()
         exit(0)
     case "-v", "--version":
-        print("mrg 0.5.0 (HarmonyMerge)")
+        print("mrg 0.5.1 (HarmonyMerge)")
         exit(0)
     case "-w", "--wait":
         waitFlag = true
