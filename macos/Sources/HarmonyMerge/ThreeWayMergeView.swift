@@ -26,7 +26,16 @@ final class Merge3ColumnTextView: NSView {
     }
     var onSelectBlock: ((Int) -> Void)?
 
+    private var caretRow: Int = 0
+    private var caretColUTF16: Int = 0
+    private var anchorRow: Int?
+    private var anchorColUTF16: Int?
+    private var isAllSelected: Bool = false
+    private var dragTimer: Timer?
+    private var lastDragWindowPt: NSPoint?
+
     override var isFlipped: Bool { true }
+    override var acceptsFirstResponder: Bool { true }
 
     init(role: ColumnRole) {
         self.role = role
@@ -39,6 +48,15 @@ final class Merge3ColumnTextView: NSView {
         fatalError("init(coder:) not supported")
     }
 
+    deinit {
+        dragTimer?.invalidate()
+    }
+
+    override func resetCursorRects() {
+        super.resetCursorRects()
+        addCursorRect(NSRect(x: Self.gutterWidth, y: bounds.minY, width: max(0, bounds.width - Self.gutterWidth), height: bounds.height), cursor: .iBeam)
+    }
+
     func updateDocumentSize() {
         let rows = max(1, session?.summary.totalUnifiedRows ?? 1)
         let rowH = ThemeTokens.defaultRowHeight
@@ -48,14 +66,256 @@ final class Merge3ColumnTextView: NSView {
         setFrameSize(NSSize(width: max(minW, 920), height: totalH))
     }
 
-    override func mouseDown(with event: NSEvent) {
-        guard let session else { return }
-        let pt = convert(event.locationInWindow, from: nil)
-        let row = Int(max(0, floor(pt.y / ThemeTokens.defaultRowHeight)))
-        let rows = session.fetchViewportRows(startRow: row, endRow: row + 1)
-        if let first = rows.first {
-            onSelectBlock?(first.blockIndex)
+    private func rowText(at row: Int) -> (text: String, isFiller: Bool, blockIndex: Int)? {
+        guard let session, row >= 0, row < session.summary.totalUnifiedRows else { return nil }
+        guard let item = session.fetchViewportRows(startRow: row, endRow: row + 1).first else { return nil }
+        switch role {
+        case .left: return (item.leftText, item.leftIsFiller, item.blockIndex)
+        case .base: return (item.baseText, item.baseIsFiller, item.blockIndex)
+        case .right: return (item.rightText, item.rightIsFiller, item.blockIndex)
         }
+    }
+
+    private func hitTest(point: NSPoint) -> (row: Int, col: Int, blockIndex: Int?) {
+        guard let session, session.summary.totalUnifiedRows > 0 else { return (0, 0, nil) }
+        let maxRow = session.summary.totalUnifiedRows - 1
+        let row = min(maxRow, max(0, Int(floor(max(0, point.y) / ThemeTokens.defaultRowHeight))))
+        guard let info = rowText(at: row) else { return (row, 0, nil) }
+        if info.isFiller || info.text.isEmpty { return (row, 0, info.blockIndex) }
+        let attr = NSAttributedString(string: info.text, attributes: [.font: ThemeTokens.codeFont])
+        let ctLine = CTLineCreateWithAttributedString(attr)
+        let localX = max(0, point.x - (Self.gutterWidth + Self.textInsetX))
+        let idx = CTLineGetStringIndexForPosition(ctLine, CGPoint(x: localX, y: 0))
+        let col = max(0, min((info.text as NSString).length, idx == kCFNotFound ? 0 : idx))
+        return (row, col, info.blockIndex)
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        stopDragScroll()
+        window?.makeFirstResponder(self)
+        let pt = convert(event.locationInWindow, from: nil)
+        let hit = hitTest(point: pt)
+        if let blk = hit.blockIndex {
+            onSelectBlock?(blk)
+        }
+        isAllSelected = false
+        let isShift = event.modifierFlags.contains(.shift)
+
+        if pt.x <= Self.gutterWidth {
+            let lineLen = ((rowText(at: hit.row)?.text ?? "") as NSString).length
+            if isShift {
+                let aRow = anchorRow ?? caretRow
+                if hit.row >= aRow {
+                    anchorRow = aRow; anchorColUTF16 = 0
+                    caretRow = hit.row; caretColUTF16 = lineLen
+                } else {
+                    anchorRow = aRow; anchorColUTF16 = ((rowText(at: aRow)?.text ?? "") as NSString).length
+                    caretRow = hit.row; caretColUTF16 = 0
+                }
+            } else {
+                anchorRow = hit.row; anchorColUTF16 = 0
+                caretRow = hit.row; caretColUTF16 = lineLen
+            }
+        } else if isShift {
+            if anchorRow == nil || anchorColUTF16 == nil {
+                anchorRow = caretRow; anchorColUTF16 = caretColUTF16
+            }
+            caretRow = hit.row; caretColUTF16 = hit.col
+        } else if event.clickCount >= 2 {
+            let lineLen = ((rowText(at: hit.row)?.text ?? "") as NSString).length
+            anchorRow = hit.row; anchorColUTF16 = 0
+            caretRow = hit.row; caretColUTF16 = lineLen
+        } else {
+            anchorRow = hit.row; anchorColUTF16 = hit.col
+            caretRow = hit.row; caretColUTF16 = hit.col
+        }
+        needsDisplay = true
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        isAllSelected = false
+        lastDragWindowPt = event.locationInWindow
+        let pt = convert(event.locationInWindow, from: nil)
+        let hit = hitTest(point: pt)
+        if anchorRow == nil || anchorColUTF16 == nil {
+            anchorRow = caretRow; anchorColUTF16 = caretColUTF16
+        }
+        caretRow = hit.row; caretColUTF16 = hit.col
+        needsDisplay = true
+
+        let vis = visibleRect
+        if pt.y < vis.minY + 12 || pt.y > vis.maxY - 12 {
+            startDragScroll()
+        } else {
+            stopDragScroll()
+        }
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        stopDragScroll()
+        lastDragWindowPt = nil
+        super.mouseUp(with: event)
+    }
+
+    private func startDragScroll() {
+        guard dragTimer == nil else { return }
+        let t = Timer(timeInterval: 1.0 / 60.0, repeats: true) { [weak self] _ in
+            guard let self, (NSEvent.pressedMouseButtons & 1) != 0,
+                  let winPt = self.lastDragWindowPt, let sv = self.enclosingScrollView else {
+                self?.stopDragScroll()
+                return
+            }
+            let vis = sv.contentView.bounds
+            let pt = self.convert(winPt, from: nil)
+            var dy: CGFloat = 0
+            if pt.y > vis.maxY - 10 { dy = min(84, max(5, (pt.y - (vis.maxY - 10)) * 0.42)) }
+            else if pt.y < vis.minY + 10 { dy = -min(84, max(5, ((vis.minY + 10) - pt.y) * 0.42)) }
+            if dy != 0 {
+                let targetY = min(max(0, self.bounds.height - vis.height), max(0, vis.origin.y + dy))
+                self.scroll(NSPoint(x: vis.origin.x, y: targetY))
+                let updatedHit = self.hitTest(point: self.convert(winPt, from: nil))
+                self.caretRow = updatedHit.row
+                self.caretColUTF16 = updatedHit.col
+                self.needsDisplay = true
+            }
+        }
+        RunLoop.main.add(t, forMode: .common)
+        dragTimer = t
+    }
+
+    private func stopDragScroll() {
+        dragTimer?.invalidate()
+        dragTimer = nil
+    }
+
+    override func keyDown(with event: NSEvent) {
+        interpretKeyEvents([event])
+    }
+
+    override func doCommand(by selector: Selector) {
+        guard let session, session.summary.totalUnifiedRows > 0 else { return }
+        let maxRow = session.summary.totalUnifiedRows - 1
+        func step(row: Int, col: Int, extend: Bool) {
+            if extend {
+                if anchorRow == nil || anchorColUTF16 == nil { anchorRow = caretRow; anchorColUTF16 = caretColUTF16 }
+                isAllSelected = false
+            } else {
+                isAllSelected = false; anchorRow = nil; anchorColUTF16 = nil
+            }
+            caretRow = max(0, min(maxRow, row))
+            let len = ((rowText(at: caretRow)?.text ?? "") as NSString).length
+            caretColUTF16 = max(0, min(len, col))
+            let rowY = CGFloat(caretRow) * ThemeTokens.defaultRowHeight
+            scrollToVisible(NSRect(x: 0, y: max(0, rowY - 16), width: 40, height: ThemeTokens.defaultRowHeight + 32))
+            needsDisplay = true
+        }
+        switch selector {
+        case #selector(NSResponder.moveUp(_:)): step(row: caretRow - 1, col: caretColUTF16, extend: false)
+        case #selector(NSResponder.moveUpAndModifySelection(_:)): step(row: caretRow - 1, col: caretColUTF16, extend: true)
+        case #selector(NSResponder.moveDown(_:)): step(row: caretRow + 1, col: caretColUTF16, extend: false)
+        case #selector(NSResponder.moveDownAndModifySelection(_:)): step(row: caretRow + 1, col: caretColUTF16, extend: true)
+        case #selector(NSResponder.moveLeft(_:)): step(row: caretRow, col: caretColUTF16 - 1, extend: false)
+        case #selector(NSResponder.moveLeftAndModifySelection(_:)): step(row: caretRow, col: caretColUTF16 - 1, extend: true)
+        case #selector(NSResponder.moveRight(_:)): step(row: caretRow, col: caretColUTF16 + 1, extend: false)
+        case #selector(NSResponder.moveRightAndModifySelection(_:)): step(row: caretRow, col: caretColUTF16 + 1, extend: true)
+        case #selector(NSResponder.moveToBeginningOfLine(_:)),
+             #selector(NSResponder.moveToLeftEndOfLine(_:)):
+            step(row: caretRow, col: 0, extend: false)
+        case #selector(NSResponder.moveToBeginningOfLineAndModifySelection(_:)),
+             #selector(NSResponder.moveToLeftEndOfLineAndModifySelection(_:)):
+            step(row: caretRow, col: 0, extend: true)
+        case #selector(NSResponder.moveToEndOfLine(_:)),
+             #selector(NSResponder.moveToRightEndOfLine(_:)):
+            let lineLen = ((rowText(at: caretRow)?.text ?? "") as NSString).length
+            step(row: caretRow, col: lineLen, extend: false)
+        case #selector(NSResponder.moveToEndOfLineAndModifySelection(_:)),
+             #selector(NSResponder.moveToRightEndOfLineAndModifySelection(_:)):
+            let lineLen = ((rowText(at: caretRow)?.text ?? "") as NSString).length
+            step(row: caretRow, col: lineLen, extend: true)
+        case #selector(NSResponder.moveToBeginningOfDocument(_:)): step(row: 0, col: 0, extend: false)
+        case #selector(NSResponder.moveToBeginningOfDocumentAndModifySelection(_:)): step(row: 0, col: 0, extend: true)
+        case #selector(NSResponder.moveToEndOfDocument(_:)):
+            let endLen = ((rowText(at: maxRow)?.text ?? "") as NSString).length
+            step(row: maxRow, col: endLen, extend: false)
+        case #selector(NSResponder.moveToEndOfDocumentAndModifySelection(_:)):
+            let endLen = ((rowText(at: maxRow)?.text ?? "") as NSString).length
+            step(row: maxRow, col: endLen, extend: true)
+        default:
+            super.doCommand(by: selector)
+        }
+    }
+
+    @objc override func selectAll(_ sender: Any?) {
+        guard let session, session.summary.totalUnifiedRows > 0 else { return }
+        isAllSelected = true
+        anchorRow = 0; anchorColUTF16 = 0
+        caretRow = session.summary.totalUnifiedRows - 1
+        caretColUTF16 = ((rowText(at: caretRow)?.text ?? "") as NSString).length
+        needsDisplay = true
+    }
+
+    @objc func copy(_ sender: Any?) {
+        guard let text = selectedTextString(), !text.isEmpty else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+    }
+
+    private func selectedTextString() -> String? {
+        guard let session, session.summary.totalUnifiedRows > 0 else { return nil }
+        let loRow: Int, loCol: Int, hiRow: Int, hiCol: Int
+        if isAllSelected {
+            loRow = 0; loCol = 0; hiRow = session.summary.totalUnifiedRows - 1; hiCol = Int.max
+        } else if let aRow = anchorRow, let aCol = anchorColUTF16, (aRow != caretRow || aCol != caretColUTF16) {
+            if aRow < caretRow || (aRow == caretRow && aCol <= caretColUTF16) {
+                (loRow, loCol, hiRow, hiCol) = (aRow, aCol, caretRow, caretColUTF16)
+            } else {
+                (loRow, loCol, hiRow, hiCol) = (caretRow, caretColUTF16, aRow, aCol)
+            }
+        } else {
+            return nil
+        }
+
+        var parts: [String] = []
+        var cur = loRow
+        while cur <= hiRow {
+            let end = min(hiRow + 1, cur + 4_096)
+            let rows = session.fetchViewportRows(startRow: cur, endRow: end)
+            for item in rows {
+                let (txt, isFiller): (String, Bool)
+                switch role {
+                case .left: (txt, isFiller) = (item.leftText, item.leftIsFiller)
+                case .base: (txt, isFiller) = (item.baseText, item.baseIsFiller)
+                case .right: (txt, isFiller) = (item.rightText, item.rightIsFiller)
+                }
+                guard !isFiller else { continue }
+                let ns = txt as NSString
+                if loRow == hiRow {
+                    let s = max(0, min(loCol, ns.length))
+                    let e = max(s, min(hiCol, ns.length))
+                    if e > s { parts.append(ns.substring(with: NSRange(location: s, length: e - s))) }
+                } else if item.unifiedRow == loRow {
+                    parts.append(ns.substring(from: max(0, min(loCol, ns.length))))
+                } else if item.unifiedRow == hiRow {
+                    parts.append(ns.substring(to: max(0, min(hiCol, ns.length))))
+                } else {
+                    parts.append(txt)
+                }
+            }
+            cur = end
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: "\n")
+    }
+
+    override func menu(for event: NSEvent) -> NSMenu? {
+        window?.makeFirstResponder(self)
+        let menu = NSMenu()
+        let copyItem = NSMenuItem(title: "复制选中内容 (⌘C)", action: #selector(copy(_:)), keyEquivalent: "")
+        copyItem.target = self
+        menu.addItem(copyItem)
+        let allItem = NSMenuItem(title: "全选此栏 (⌘A)", action: #selector(selectAll(_:)), keyEquivalent: "")
+        allItem.target = self
+        menu.addItem(allItem)
+        return menu
     }
 
     override func draw(_ dirtyRect: NSRect) {
@@ -112,18 +372,49 @@ final class Merge3ColumnTextView: NSView {
                     ]
                 )
                 let ctLine = CTLineCreateWithAttributedString(attr)
+                drawColumnSelection(ctx: ctx, ctLine: ctLine, unifiedRow: item.unifiedRow, lineLen: (text as NSString).length, y: y, rowH: rowH)
                 ctx.saveGState()
                 ctx.textMatrix = .identity
                 ctx.translateBy(x: Self.gutterWidth + Self.textInsetX, y: y + rowH - 6.5)
                 ctx.scaleBy(x: 1.0, y: -1.0)
                 CTLineDraw(ctLine, ctx)
                 ctx.restoreGState()
+            } else if !isFiller {
+                drawColumnSelection(ctx: ctx, ctLine: nil, unifiedRow: item.unifiedRow, lineLen: 0, y: y, rowH: rowH)
             }
         }
 
         // 1px crisp gutter vertical divider
         ThemeTokens.gutterSeparator.setFill()
         ctx.fill(NSRect(x: Self.gutterWidth, y: dirtyRect.minY, width: 1.0, height: dirtyRect.height))
+    }
+
+    private func drawColumnSelection(ctx: CGContext, ctLine: CTLine?, unifiedRow: Int, lineLen: Int, y: CGFloat, rowH: CGFloat) {
+        let loRow: Int, loCol: Int, hiRow: Int, hiCol: Int
+        if isAllSelected, let total = session?.summary.totalUnifiedRows, total > 0 {
+            loRow = 0; loCol = 0; hiRow = total - 1; hiCol = Int.max
+        } else if let aRow = anchorRow, let aCol = anchorColUTF16, (aRow != caretRow || aCol != caretColUTF16) {
+            if aRow < caretRow || (aRow == caretRow && aCol <= caretColUTF16) {
+                (loRow, loCol, hiRow, hiCol) = (aRow, aCol, caretRow, caretColUTF16)
+            } else {
+                (loRow, loCol, hiRow, hiCol) = (caretRow, caretColUTF16, aRow, aCol)
+            }
+        } else {
+            return
+        }
+        guard unifiedRow >= loRow && unifiedRow <= hiRow else { return }
+        let startCol = (unifiedRow == loRow) ? min(loCol, lineLen) : 0
+        let endCol = (unifiedRow == hiRow) ? min(hiCol, lineLen) : lineLen
+        let textX = Self.gutterWidth + Self.textInsetX
+        ThemeTokens.selectionFill.setFill()
+        if let ctLine, endCol > startCol {
+            let x1 = CTLineGetOffsetForStringIndex(ctLine, startCol, nil)
+            let x2 = CTLineGetOffsetForStringIndex(ctLine, endCol, nil)
+            let tail: CGFloat = (loRow < hiRow && unifiedRow < hiRow) ? 8 : 0
+            ctx.fill(NSRect(x: textX + x1, y: y + 1, width: max(4, x2 - x1 + tail), height: rowH - 2))
+        } else if loRow < hiRow && unifiedRow < hiRow {
+            ctx.fill(NSRect(x: textX, y: y + 1, width: 10, height: rowH - 2))
+        }
     }
 
     private func drawRowBg(ctx: CGContext, rect: NSRect, item: Merge3RowItem, isFiller: Bool, isFocused: Bool) {
@@ -212,6 +503,11 @@ final class Merge3OutputTextView: NSView, NSTextInputClient {
 
     private(set) var caretLine: Int = 0
     private(set) var caretColUTF16: Int = 0
+    private var anchorLine: Int?
+    private var anchorColUTF16: Int?
+    private var isAllSelected: Bool = false
+    private var dragTimer: Timer?
+    private var lastDragWindowPt: NSPoint?
     private var markedTextStorage: String = ""
     private let insertionIndicator = NSTextInsertionIndicator()
 
@@ -234,6 +530,15 @@ final class Merge3OutputTextView: NSView, NSTextInputClient {
         fatalError("init(coder:) not supported")
     }
 
+    deinit {
+        dragTimer?.invalidate()
+    }
+
+    override func resetCursorRects() {
+        super.resetCursorRects()
+        addCursorRect(NSRect(x: Self.gutterWidth, y: bounds.minY, width: max(0, bounds.width - Self.gutterWidth), height: bounds.height), cursor: .iBeam)
+    }
+
     func updateDocumentSize() {
         let lines = max(1, session?.summary.totalOutputLines ?? 1)
         let rowH = ThemeTokens.defaultRowHeight
@@ -252,27 +557,170 @@ final class Merge3OutputTextView: NSView, NSTextInputClient {
         return true
     }
 
-    override func mouseDown(with event: NSEvent) {
-        window?.makeFirstResponder(self)
-        guard let session, session.summary.totalOutputLines > 0 else { return }
-        let pt = convert(event.locationInWindow, from: nil)
-        let line = min(session.summary.totalOutputLines - 1, max(0, Int(floor(pt.y / ThemeTokens.defaultRowHeight))))
-        caretLine = line
-
+    private func hitTestOutput(point: NSPoint) -> (line: Int, col: Int, blockIndex: Int?) {
+        guard let session, session.summary.totalOutputLines > 0 else { return (0, 0, nil) }
+        let line = min(session.summary.totalOutputLines - 1, max(0, Int(floor(max(0, point.y) / ThemeTokens.defaultRowHeight))))
         let fetched = session.fetchOutputLines(startLine: line, endLine: line + 1)
         if let item = fetched.first {
             let attr = NSAttributedString(string: item.text, attributes: [.font: ThemeTokens.codeFont])
             let ctLine = CTLineCreateWithAttributedString(attr)
-            let localX = max(0, pt.x - (Self.gutterWidth + Self.textInsetX))
+            let localX = max(0, point.x - (Self.gutterWidth + Self.textInsetX))
             let idx = CTLineGetStringIndexForPosition(ctLine, CGPoint(x: localX, y: 0))
-            caretColUTF16 = max(0, min((item.text as NSString).length, idx == kCFNotFound ? 0 : idx))
-            onSelectBlock?(item.blockIndex)
-            if event.clickCount == 2 {
-                onRequestEditBlockCustom?(item.blockIndex)
+            let col = max(0, min((item.text as NSString).length, idx == kCFNotFound ? 0 : idx))
+            return (line, col, item.blockIndex)
+        }
+        return (line, 0, nil)
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        stopDragScroll()
+        window?.makeFirstResponder(self)
+        guard let session, session.summary.totalOutputLines > 0 else { return }
+        let pt = convert(event.locationInWindow, from: nil)
+        let hit = hitTestOutput(point: pt)
+        if let blk = hit.blockIndex {
+            onSelectBlock?(blk)
+            if event.clickCount == 2 && !event.modifierFlags.contains(.shift) && pt.x > Self.gutterWidth {
+                onRequestEditBlockCustom?(blk)
             }
+        }
+        isAllSelected = false
+        let isShift = event.modifierFlags.contains(.shift)
+        if isShift {
+            if anchorLine == nil || anchorColUTF16 == nil {
+                anchorLine = caretLine
+                anchorColUTF16 = caretColUTF16
+            }
+            caretLine = hit.line
+            caretColUTF16 = hit.col
+        } else if pt.x <= Self.gutterWidth {
+            let len = ((session.fetchOutputLines(startLine: hit.line, endLine: hit.line + 1).first?.text ?? "") as NSString).length
+            anchorLine = hit.line; anchorColUTF16 = 0
+            caretLine = hit.line; caretColUTF16 = len
+        } else {
+            anchorLine = hit.line; anchorColUTF16 = hit.col
+            caretLine = hit.line; caretColUTF16 = hit.col
         }
         updateCaretIndicator()
         needsDisplay = true
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        isAllSelected = false
+        lastDragWindowPt = event.locationInWindow
+        let pt = convert(event.locationInWindow, from: nil)
+        let hit = hitTestOutput(point: pt)
+        if anchorLine == nil || anchorColUTF16 == nil {
+            anchorLine = caretLine; anchorColUTF16 = caretColUTF16
+        }
+        caretLine = hit.line; caretColUTF16 = hit.col
+        updateCaretIndicator()
+        needsDisplay = true
+
+        let vis = visibleRect
+        if pt.y < vis.minY + 12 || pt.y > vis.maxY - 12 {
+            startDragScroll()
+        } else {
+            stopDragScroll()
+        }
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        stopDragScroll()
+        lastDragWindowPt = nil
+        super.mouseUp(with: event)
+    }
+
+    private func startDragScroll() {
+        guard dragTimer == nil else { return }
+        let t = Timer(timeInterval: 1.0 / 60.0, repeats: true) { [weak self] _ in
+            guard let self, (NSEvent.pressedMouseButtons & 1) != 0,
+                  let winPt = self.lastDragWindowPt, let sv = self.enclosingScrollView else {
+                self?.stopDragScroll()
+                return
+            }
+            let vis = sv.contentView.bounds
+            let pt = self.convert(winPt, from: nil)
+            var dy: CGFloat = 0
+            if pt.y > vis.maxY - 10 { dy = min(84, max(5, (pt.y - (vis.maxY - 10)) * 0.42)) }
+            else if pt.y < vis.minY + 10 { dy = -min(84, max(5, ((vis.minY + 10) - pt.y) * 0.42)) }
+            if dy != 0 {
+                let targetY = min(max(0, self.bounds.height - vis.height), max(0, vis.origin.y + dy))
+                self.scroll(NSPoint(x: vis.origin.x, y: targetY))
+                let hit = self.hitTestOutput(point: self.convert(winPt, from: nil))
+                self.caretLine = hit.line; self.caretColUTF16 = hit.col
+                self.updateCaretIndicator()
+                self.needsDisplay = true
+            }
+        }
+        RunLoop.main.add(t, forMode: .common)
+        dragTimer = t
+    }
+
+    private func stopDragScroll() {
+        dragTimer?.invalidate()
+        dragTimer = nil
+    }
+
+    @objc override func selectAll(_ sender: Any?) {
+        guard let session, session.summary.totalOutputLines > 0 else { return }
+        isAllSelected = true
+        anchorLine = 0; anchorColUTF16 = 0
+        caretLine = session.summary.totalOutputLines - 1
+        caretColUTF16 = ((currentLineItem()?.text ?? "") as NSString).length
+        updateCaretIndicator()
+        needsDisplay = true
+    }
+
+    @objc func copy(_ sender: Any?) {
+        guard let session, session.summary.totalOutputLines > 0 else { return }
+        let loLine: Int, loCol: Int, hiLine: Int, hiCol: Int
+        if isAllSelected {
+            loLine = 0; loCol = 0; hiLine = session.summary.totalOutputLines - 1; hiCol = Int.max
+        } else if let aLine = anchorLine, let aCol = anchorColUTF16, (aLine != caretLine || aCol != caretColUTF16) {
+            if aLine < caretLine || (aLine == caretLine && aCol <= caretColUTF16) {
+                (loLine, loCol, hiLine, hiCol) = (aLine, aCol, caretLine, caretColUTF16)
+            } else {
+                (loLine, loCol, hiLine, hiCol) = (caretLine, caretColUTF16, aLine, aCol)
+            }
+        } else {
+            return
+        }
+        var parts: [String] = []
+        var cur = loLine
+        while cur <= hiLine {
+            let end = min(hiLine + 1, cur + 4_096)
+            for item in session.fetchOutputLines(startLine: cur, endLine: end) {
+                let ns = item.text as NSString
+                if loLine == hiLine {
+                    let s = max(0, min(loCol, ns.length))
+                    let e = max(s, min(hiCol, ns.length))
+                    if e > s { parts.append(ns.substring(with: NSRange(location: s, length: e - s))) }
+                } else if item.lineIndex == loLine {
+                    parts.append(ns.substring(from: max(0, min(loCol, ns.length))))
+                } else if item.lineIndex == hiLine {
+                    parts.append(ns.substring(to: max(0, min(hiCol, ns.length))))
+                } else {
+                    parts.append(item.text)
+                }
+            }
+            cur = end
+        }
+        guard !parts.isEmpty else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(parts.joined(separator: "\n"), forType: .string)
+    }
+
+    override func menu(for event: NSEvent) -> NSMenu? {
+        window?.makeFirstResponder(self)
+        let menu = NSMenu()
+        let copyItem = NSMenuItem(title: "复制选中内容 (⌘C)", action: #selector(copy(_:)), keyEquivalent: "")
+        copyItem.target = self
+        menu.addItem(copyItem)
+        let allItem = NSMenuItem(title: "全选合并结果 (⌘A)", action: #selector(selectAll(_:)), keyEquivalent: "")
+        allItem.target = self
+        menu.addItem(allItem)
+        return menu
     }
 
     override func keyDown(with event: NSEvent) {
@@ -339,30 +787,48 @@ final class Merge3OutputTextView: NSView, NSTextInputClient {
         }
     }
 
-    override func moveLeft(_ sender: Any?) {
-        caretColUTF16 = max(0, caretColUTF16 - 1)
-        updateCaretIndicator()
-    }
-
-    override func moveRight(_ sender: Any?) {
-        let len = (currentLineItem()?.text as NSString?)?.length ?? 0
-        caretColUTF16 = min(len, caretColUTF16 + 1)
-        updateCaretIndicator()
-    }
-
-    override func moveUp(_ sender: Any?) {
-        caretLine = max(0, caretLine - 1)
-        let len = (currentLineItem()?.text as NSString?)?.length ?? 0
-        caretColUTF16 = min(caretColUTF16, len)
-        updateCaretIndicator()
-    }
-
-    override func moveDown(_ sender: Any?) {
+    private func moveOutputCaret(line: Int, col: Int, extend: Bool) {
         let maxLine = max(0, (session?.summary.totalOutputLines ?? 1) - 1)
-        caretLine = min(maxLine, caretLine + 1)
+        if extend {
+            if anchorLine == nil || anchorColUTF16 == nil { anchorLine = caretLine; anchorColUTF16 = caretColUTF16 }
+            isAllSelected = false
+        } else {
+            isAllSelected = false; anchorLine = nil; anchorColUTF16 = nil
+        }
+        caretLine = max(0, min(maxLine, line))
         let len = (currentLineItem()?.text as NSString?)?.length ?? 0
-        caretColUTF16 = min(caretColUTF16, len)
+        caretColUTF16 = max(0, min(len, col))
+        let rowY = CGFloat(caretLine) * ThemeTokens.defaultRowHeight
+        scrollToVisible(NSRect(x: 0, y: max(0, rowY - 16), width: 40, height: ThemeTokens.defaultRowHeight + 32))
         updateCaretIndicator()
+        needsDisplay = true
+    }
+
+    override func moveLeft(_ sender: Any?) { moveOutputCaret(line: caretLine, col: caretColUTF16 - 1, extend: false) }
+    override func moveLeftAndModifySelection(_ sender: Any?) { moveOutputCaret(line: caretLine, col: caretColUTF16 - 1, extend: true) }
+    override func moveRight(_ sender: Any?) { moveOutputCaret(line: caretLine, col: caretColUTF16 + 1, extend: false) }
+    override func moveRightAndModifySelection(_ sender: Any?) { moveOutputCaret(line: caretLine, col: caretColUTF16 + 1, extend: true) }
+    override func moveUp(_ sender: Any?) { moveOutputCaret(line: caretLine - 1, col: caretColUTF16, extend: false) }
+    override func moveUpAndModifySelection(_ sender: Any?) { moveOutputCaret(line: caretLine - 1, col: caretColUTF16, extend: true) }
+    override func moveDown(_ sender: Any?) { moveOutputCaret(line: caretLine + 1, col: caretColUTF16, extend: false) }
+    override func moveDownAndModifySelection(_ sender: Any?) { moveOutputCaret(line: caretLine + 1, col: caretColUTF16, extend: true) }
+    override func moveToBeginningOfLine(_ sender: Any?) { moveOutputCaret(line: caretLine, col: 0, extend: false) }
+    override func moveToLeftEndOfLine(_ sender: Any?) { moveOutputCaret(line: caretLine, col: 0, extend: false) }
+    override func moveToBeginningOfLineAndModifySelection(_ sender: Any?) { moveOutputCaret(line: caretLine, col: 0, extend: true) }
+    override func moveToLeftEndOfLineAndModifySelection(_ sender: Any?) { moveOutputCaret(line: caretLine, col: 0, extend: true) }
+    override func moveToEndOfLine(_ sender: Any?) { moveOutputCaret(line: caretLine, col: (currentLineItem()?.text as NSString?)?.length ?? 0, extend: false) }
+    override func moveToRightEndOfLine(_ sender: Any?) { moveOutputCaret(line: caretLine, col: (currentLineItem()?.text as NSString?)?.length ?? 0, extend: false) }
+    override func moveToEndOfLineAndModifySelection(_ sender: Any?) { moveOutputCaret(line: caretLine, col: (currentLineItem()?.text as NSString?)?.length ?? 0, extend: true) }
+    override func moveToRightEndOfLineAndModifySelection(_ sender: Any?) { moveOutputCaret(line: caretLine, col: (currentLineItem()?.text as NSString?)?.length ?? 0, extend: true) }
+    override func moveToBeginningOfDocument(_ sender: Any?) { moveOutputCaret(line: 0, col: 0, extend: false) }
+    override func moveToBeginningOfDocumentAndModifySelection(_ sender: Any?) { moveOutputCaret(line: 0, col: 0, extend: true) }
+    override func moveToEndOfDocument(_ sender: Any?) {
+        let last = max(0, (session?.summary.totalOutputLines ?? 1) - 1)
+        moveOutputCaret(line: last, col: Int.max / 2, extend: false)
+    }
+    override func moveToEndOfDocumentAndModifySelection(_ sender: Any?) {
+        let last = max(0, (session?.summary.totalOutputLines ?? 1) - 1)
+        moveOutputCaret(line: last, col: Int.max / 2, extend: true)
     }
 
     override func doCommand(by selector: Selector) {
@@ -453,6 +919,7 @@ final class Merge3OutputTextView: NSView, NSTextInputClient {
                 ]
             )
             let ctLine = CTLineCreateWithAttributedString(attr)
+            drawOutputSelection(ctx: ctx, ctLine: ctLine, lineIndex: item.lineIndex, lineLen: (item.text as NSString).length, y: y, rowH: rowH)
             ctx.saveGState()
             ctx.textMatrix = .identity
             ctx.translateBy(x: Self.gutterWidth + Self.textInsetX, y: y + rowH - 6.5)
@@ -464,6 +931,34 @@ final class Merge3OutputTextView: NSView, NSTextInputClient {
         ThemeTokens.gutterSeparator.setFill()
         ctx.fill(NSRect(x: Self.gutterWidth, y: dirtyRect.minY, width: 1.0, height: dirtyRect.height))
         updateCaretIndicator()
+    }
+
+    private func drawOutputSelection(ctx: CGContext, ctLine: CTLine, lineIndex: Int, lineLen: Int, y: CGFloat, rowH: CGFloat) {
+        let loLine: Int, loCol: Int, hiLine: Int, hiCol: Int
+        if isAllSelected, let total = session?.summary.totalOutputLines, total > 0 {
+            loLine = 0; loCol = 0; hiLine = total - 1; hiCol = Int.max
+        } else if let aLine = anchorLine, let aCol = anchorColUTF16, (aLine != caretLine || aCol != caretColUTF16) {
+            if aLine < caretLine || (aLine == caretLine && aCol <= caretColUTF16) {
+                (loLine, loCol, hiLine, hiCol) = (aLine, aCol, caretLine, caretColUTF16)
+            } else {
+                (loLine, loCol, hiLine, hiCol) = (caretLine, caretColUTF16, aLine, aCol)
+            }
+        } else {
+            return
+        }
+        guard lineIndex >= loLine && lineIndex <= hiLine else { return }
+        let startCol = (lineIndex == loLine) ? min(loCol, lineLen) : 0
+        let endCol = (lineIndex == hiLine) ? min(hiCol, lineLen) : lineLen
+        let textX = Self.gutterWidth + Self.textInsetX
+        ThemeTokens.selectionFill.setFill()
+        if endCol > startCol {
+            let x1 = CTLineGetOffsetForStringIndex(ctLine, startCol, nil)
+            let x2 = CTLineGetOffsetForStringIndex(ctLine, endCol, nil)
+            let tail: CGFloat = (loLine < hiLine && lineIndex < hiLine) ? 8 : 0
+            ctx.fill(NSRect(x: textX + x1, y: y + 1, width: max(4, x2 - x1 + tail), height: rowH - 2))
+        } else if loLine < hiLine && lineIndex < hiLine {
+            ctx.fill(NSRect(x: textX, y: y + 1, width: 10, height: rowH - 2))
+        }
     }
 }
 

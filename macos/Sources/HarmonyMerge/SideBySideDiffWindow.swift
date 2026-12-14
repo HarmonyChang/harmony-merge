@@ -132,6 +132,8 @@ final class SideBySideDiffWindowController: NSWindowController, NSWindowDelegate
     // Status bar
     private let statusLabel = NSTextField(labelWithString: "")
     private let caretLabel = NSTextField(labelWithString: "Ln 1, Col 1")
+    private var lastCaretDisplay: (row: Int, col: Int) = (0, 0)
+    private var lastSelectionDisplay: (lines: Int, chars: Int) = (0, 0)
     private let languagePopup = TechDropdownChip(items: SyntaxLanguageOption.allCases.map { $0.displayName }, selectedIndex: 0, symbol: "chevron.left.forwardslash.chevron.right", variant: .ghost, height: 22)
     private let tabWidthPopup = TechDropdownChip(items: ["Tab 2", "Tab 4", "Tab 8"], selectedIndex: 1, variant: .ghost, height: 22)
     private let backupPopup = TechDropdownChip(items: ["废纸篓", ".bak 备份", "关闭备份"], selectedIndex: 0, prefix: "备份: ", variant: .ghost, height: 22)
@@ -1002,6 +1004,8 @@ final class SideBySideDiffWindowController: NSWindowController, NSWindowDelegate
             pathAction: #selector(handleLeftPathClicked),
             encLabel: leftEncodingTag,
             binaryBadge: leftBinaryBadge,
+            copyAction: #selector(copyLeftSideAll),
+            copyTooltip: "复制左侧全文",
             readOnlyBtn: leftReadOnlyButton,
             readOnlyAction: #selector(toggleLeftReadOnly),
             saveBtn: leftSaveButton,
@@ -1015,6 +1019,8 @@ final class SideBySideDiffWindowController: NSWindowController, NSWindowDelegate
             pathAction: #selector(handleRightPathClicked),
             encLabel: rightEncodingTag,
             binaryBadge: rightBinaryBadge,
+            copyAction: #selector(copyRightSideAll),
+            copyTooltip: "复制右侧全文",
             readOnlyBtn: rightReadOnlyButton,
             readOnlyAction: #selector(toggleRightReadOnly),
             saveBtn: rightSaveButton,
@@ -1058,6 +1064,8 @@ final class SideBySideDiffWindowController: NSWindowController, NSWindowDelegate
         pathAction: Selector,
         encLabel: NSTextField,
         binaryBadge: NSTextField,
+        copyAction: Selector,
+        copyTooltip: String,
         readOnlyBtn: TechButton,
         readOnlyAction: Selector,
         saveBtn: TechButton,
@@ -1120,10 +1128,23 @@ final class SideBySideDiffWindowController: NSWindowController, NSWindowDelegate
         saveBtn.target = self
         saveBtn.action = saveAction
 
+        let copyBtn = TechButton(
+            title: "",
+            symbol: "doc.on.doc",
+            symbolSize: 11,
+            variant: .ghost,
+            height: 22,
+            target: self,
+            action: copyAction
+        )
+        copyBtn.iconOnlyWidth = 24
+        copyBtn.cornerRadiusValue = 6
+        copyBtn.toolTip = copyTooltip
+
         let spacer = NSView()
         spacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
 
-        let stack = NSStackView(views: [sideDot, dirtyDot, pathButton, encPill, binaryBadge, spacer, readOnlyBtn, saveBtn])
+        let stack = NSStackView(views: [sideDot, dirtyDot, pathButton, encPill, binaryBadge, spacer, copyBtn, readOnlyBtn, saveBtn])
         stack.orientation = .horizontal
         stack.alignment = .centerY
         stack.spacing = 6
@@ -1252,7 +1273,18 @@ final class SideBySideDiffWindowController: NSWindowController, NSWindowDelegate
                 self.persistPasteSessions()
             }
             tv.onCaretChanged = { [weak self] row, col in
-                self?.caretLabel.stringValue = "Ln \(row + 1), Col \(col + 1)"
+                self?.lastCaretDisplay = (row, col)
+                self?.updateCaretAndSelectionLabel()
+            }
+            tv.onSelectionChanged = { [weak self] lineCount, charCount in
+                self?.lastSelectionDisplay = (lineCount, charCount)
+                self?.updateCaretAndSelectionLabel()
+            }
+            tv.onCopied = { [weak self] lineCount, charCount in
+                let msg = lineCount > 1
+                    ? "已复制 \(lineCount) 行（\(charCount) 字符）"
+                    : "已复制 \(charCount) 字符"
+                self?.toastBanner.show(message: msg, showUndo: false, showLocate: false, autoDismissSeconds: 2.0)
             }
             tv.onRowHeightsChanged = { [weak self] in
                 guard let self else { return }
@@ -2494,6 +2526,25 @@ final class SideBySideDiffWindowController: NSWindowController, NSWindowDelegate
         persistPasteSessions()
     }
 
+    private func updateCaretAndSelectionLabel() {
+        let base = "Ln \(lastCaretDisplay.row + 1), Col \(lastCaretDisplay.col + 1)"
+        if lastSelectionDisplay.lines > 1 {
+            caretLabel.stringValue = "\(base) · 已选 \(lastSelectionDisplay.lines) 行"
+        } else if lastSelectionDisplay.chars > 0 {
+            caretLabel.stringValue = "\(base) · 已选 \(lastSelectionDisplay.chars) 字符"
+        } else {
+            caretLabel.stringValue = base
+        }
+    }
+
+    @objc private func copyLeftSideAll() {
+        leftTextView.copyWholeSide()
+    }
+
+    @objc private func copyRightSideAll() {
+        rightTextView.copyWholeSide()
+    }
+
     @objc private func toggleLeftReadOnly() {
         guard let session = self.session else { return }
         let next = !session.sideMeta(isRight: false).isReadOnly
@@ -2870,6 +2921,63 @@ final class SideBySideDiffWindowController: NSWindowController, NSWindowDelegate
         performUndo()
         assert(session.hunks.count == beforeHunks, "Undo must restore hunk count")
         toastBanner.dismissImmediately()
+
+        // 1b. Verify cross-line Shift selection, exact first/last column slicing, keyboard Shift-extend, clipboard copy & large (>5000 rows) chunked copy
+        leftTextView.setSelection(anchorRow: 0, anchorCol: 8, headRow: 3, headCol: 17)
+        let exactMulti = leftTextView.selectedTextString()
+        let expectedMulti = "com.harmony.sync;\n\nimport java.util.List;\nimport java.util."
+        guard exactMulti == expectedMulti else {
+            fatalError("Exact multi-line selection mismatch. Got: \(String(describing: exactMulti))")
+        }
+        guard leftTextView.hasActiveSelection else {
+            fatalError("hasActiveSelection must be true after setSelection")
+        }
+        // Extend downward via keyboard Shift+Down & verify selection grows
+        leftTextView.doCommand(by: #selector(NSResponder.moveDownAndModifySelection(_:)))
+        leftTextView.doCommand(by: #selector(NSResponder.moveDownAndModifySelection(_:)))
+        leftTextView.doCommand(by: #selector(NSResponder.moveToEndOfLineAndModifySelection(_:)))
+        guard let extendedText = leftTextView.selectedTextString(),
+              extendedText.contains("public class SyncService {") else {
+            fatalError("Shift+Down / Cmd+Shift+Right keyboard selection failed. Got: \(String(describing: leftTextView.selectedTextString()))")
+        }
+        // Copy to pasteboard & verify exact content + status bar selection count
+        leftTextView.copy(nil)
+        guard NSPasteboard.general.string(forType: .string) == extendedText else {
+            fatalError("copy(_:) did not write exact selected text to pasteboard")
+        }
+        // Capture visual screenshot showing multi-line selection highlight, status bar count & copy toast
+        captureWindowPNG(to: "\(screenshotDir)/p2-selection-highlight.png", darkMode: false)
+        // Verify Cmd+Shift+Down extends to document end cleanly
+        leftTextView.doCommand(by: #selector(NSResponder.moveToEndOfDocumentAndModifySelection(_:)))
+        guard let toEndText = leftTextView.selectedTextString(),
+              toEndText.hasSuffix("}") else {
+            fatalError("moveToEndOfDocumentAndModifySelection failed")
+        }
+        // Clear selection via cancelOperation (ESC)
+        leftTextView.doCommand(by: #selector(NSResponder.cancelOperation(_:)))
+        guard !leftTextView.hasActiveSelection else {
+            fatalError("cancelOperation must clear active selection")
+        }
+        toastBanner.dismissImmediately()
+
+        // Verify chunked cross-screen selection copy (>5,000 rows, no truncation + skips filler rows)
+        let largeLeft = (1...5200).map { "line-\($0)-alpha" }.joined(separator: "\n") + "\n"
+        let largeRight = (1...5200).filter { $0 != 2500 }.map { "line-\($0)-alpha" }.joined(separator: "\n") + "\n"
+        let largeSess = RustDiffSession(left: largeLeft, right: largeRight, languageID: 0)
+        let probeIndex = RowHeightIndex(rowCount: largeSess.totalUnifiedRows, defaultRowHeight: 22.0)
+        let probeView = DiffTextView(side: .right, heightIndex: probeIndex)
+        probeView.session = largeSess
+        probeView.setSelection(anchorRow: 0, anchorCol: 5, headRow: largeSess.totalUnifiedRows - 1, headCol: 10)
+        guard let bigCopied = probeView.selectedTextString() else {
+            fatalError("Large cross-screen selection copy returned nil")
+        }
+        let copiedLines = bigCopied.components(separatedBy: "\n")
+        // Right has 5,199 real lines (row 2500 is filler on right and must be skipped!)
+        guard copiedLines.count == 5199,
+              copiedLines.first == "1-alpha",
+              copiedLines.last == "line-5200-" else {
+            fatalError("Large chunked selection mismatch: count=\(copiedLines.count), first=\(copiedLines.first ?? "nil"), last=\(copiedLines.last ?? "nil")")
+        }
 
         // 2. Capture Dark mode with Find & Replace bar + Invisible whitespace characters ON
         activeTab.showInvisibles = true
