@@ -10,7 +10,7 @@ jobs:
   build-and-notarize:
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install Rust stable (aarch64-apple-darwin)
         uses: dtolnay/rust-toolchain@stable
@@ -21,12 +21,15 @@ jobs:
         run: cargo test --manifest-path rust/Cargo.toml
 
       - name: Import Developer ID Certificate (when secrets configured)
-        if: env.APPLE_CERT_BASE64 != ''
         env:
           APPLE_CERT_BASE64: ${{ secrets.APPLE_CERT_BASE64 }}
           APPLE_CERT_PASSWORD: ${{ secrets.APPLE_CERT_PASSWORD }}
           KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
         run: |
+          if [[ -z "${APPLE_CERT_BASE64:-}" ]]; then
+            echo "Skipping Developer ID certificate import (APPLE_CERT_BASE64 not configured)."
+            exit 0
+          fi
           security create-keychain -p "$KEYCHAIN_PASSWORD" build.keychain
           security default-keychain -s build.keychain
           security unlock-keychain -p "$KEYCHAIN_PASSWORD" build.keychain
@@ -38,19 +41,24 @@ jobs:
       - name: Build & Bundle HarmonyMerge.app
         env:
           DEVELOPER_ID: ${{ secrets.DEVELOPER_ID }}
-          APP_VERSION: ${{ github.ref_name }}
         run: |
-          chmod +x scripts/bundle-app.sh
+          chmod +x scripts/bundle-app.sh scripts/build-rust.sh
+          if [[ "${GITHUB_REF_TYPE:-}" == "tag" ]]; then
+            export APP_VERSION="${GITHUB_REF_NAME#v}"
+          fi
           ./scripts/bundle-app.sh
 
       - name: Package DMG & Notarize (when Apple notary credentials configured)
-        if: env.DEVELOPER_ID != '' && env.APPLE_ID != ''
         env:
           DEVELOPER_ID: ${{ secrets.DEVELOPER_ID }}
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
         run: |
+          if [[ -z "${DEVELOPER_ID:-}" || -z "${APPLE_ID:-}" ]]; then
+            echo "Skipping DMG notarization (Developer ID / Apple notary secrets not configured)."
+            exit 0
+          fi
           hdiutil create -volname "HarmonyMerge" -srcfolder "dist/HarmonyMerge.app" -ov -format UDZO "dist/HarmonyMerge-arm64.dmg"
           codesign --force --sign "$DEVELOPER_ID" --timestamp "dist/HarmonyMerge-arm64.dmg"
           xcrun notarytool submit "dist/HarmonyMerge-arm64.dmg" \
@@ -61,7 +69,7 @@ jobs:
           xcrun stapler staple "dist/HarmonyMerge-arm64.dmg"
 
       - name: Upload Release Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: HarmonyMerge-macOS-arm64
           path: dist/
